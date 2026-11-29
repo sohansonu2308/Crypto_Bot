@@ -1,12 +1,12 @@
 {
   "version": 2,
   "initialized": true,
-  "last_updated_utc": "2026-11-28T10:46:32.568900+00:00",
+  "last_updated_utc": "2026-11-29T10:52:40.032595+00:00",
   "channel_checkpoints": {
-    "researchcitadel": 1228,
+    "researchcitadel": 1231,
     "shitcapcentral": 3100,
     "blockchainwhispersbaby": 15522,
-    "ProfitCircle_Official": 6706
+    "ProfitCircle_Official": 6712
   },
   "channel_baselines": {
     "researchcitadel": {
@@ -32,6 +32,11 @@
   },
   "memory": {
     "macro_themes": [
+      "Extreme Fear (11), quiet negative funding and basis, and subdued Telegram attention fit a bottoming watch, but BTC spot absorption is unconfirmed.",
+      "BTC remains well below its 20D, 50D, and falling 200D SMAs, with no higher-low structure and spot volume at 0.38x its 20-day average.",
+      "USDT+USDC supply is down 0.071% over 7 days and 3.472% over 30 days. Outflows are decelerating, not yet a positive liquidity turn; USDT is discounted by 8.95 bps.",
+      "Fed net liquidity expanded 1.461% over four weeks, while DeFi TVL fell 1.576% over 7 days.",
+      "Liquid-major breadth is weak: 16.7% of the benchmark is positive over 7 days and none over 24 hours; no volume-backed altcoin rotation is established.",
       "Extreme Fear (10), quiet negative BTC funding and basis, and subdued Telegram engagement support a bottoming watch, but do not confirm spot absorption.",
       "BTC remains far below its 20D, 50D, and falling 200D SMAs, with no higher-low structure; 24-hour spot volume is 1.13x its 20-day average, below the ignition threshold.",
       "USDT+USDC supply is down 0.016% over 7 days and 3.553% over 30 days. Weekly outflows are decelerating, not yet a positive net-inflow turn; USDT is discounted by 9.05 bps.",
@@ -46,14 +51,12 @@
       "BTC remains in a severe markdown: down 5.24% over 7 days, below its 20D/50D/200D SMAs, and without a reported higher-low structure.",
       "USDT+USDC supply is contracting over both 7 and 30 days; weekly outflow acceleration has improved but is not a confirmed liquidity turn. USDT remains at a 12.65 bps discount.",
       "Extreme Fear, negative BTC funding and basis, and subdued Telegram engagement fit Capitulation / Bottoming Watch, but spot absorption and breakout confirmation are absent.",
-      "Fed net liquidity is modestly positive over four weeks, while DeFi TVL and liquid-major 7-day breadth remain weak.",
-      "BTC's 24-hour rebound has not reversed its negative 7-day trend; spot volume at 1.31x average and a -0.7 bps Coinbase premium do not confirm institutional-led ignition.",
-      "BTC remains in a severe markdown: down 9.00% over 7 days, below its 20D/50D/200D SMAs, with no higher-low structure and below-average spot volume.",
-      "USDT+USDC supply is contracting over both 7 and 30 days. Slight outflow deceleration is not a confirmed liquidity inflection; USDT remains at a 12.35 bps discount.",
-      "Extreme Fear, negative BTC funding and basis, and very low Telegram attention support Capitulation / Bottoming Watch, but spot absorption is not confirmed.",
-      "Fed net liquidity is modestly positive over four weeks, while DeFi TVL and broad liquid-major performance remain weak."
+      "Fed net liquidity is modestly positive over four weeks, while DeFi TVL and liquid-major 7-day breadth remain weak."
     ],
     "active_altcoin_narratives": [
+      "LINK and DOGE show relative 7-day strength, but no sector-wide volume confirmation is available.",
+      "BCH's positive 7-day return is isolated and lacks a supplied volume-baseline comparison or independent catalyst.",
+      "WLFI-related Telegram claims remain unverified; its sharp losses do not establish the alleged catalyst.",
       "Broad 7-day liquid-major strength, led by reported LINK, SUI, and DOGE gains, is not confirmed as a sector rotation because ticker-level volume data is unavailable and all sampled majors are down over 24 hours.",
       "No verified sector-level altcoin narrative or volume-backed rotation today; the objective altcoin feed was skipped and Telegram reported no altcoin tickers.",
       "No verified sector-level altcoin narrative or volume-backed rotation today.",
@@ -70,9 +73,7 @@
       "No token-level altcoin narrative or volume-backed rotation was verified today because the objective altcoin feed was skipped and no Telegram tickers were reported.",
       "Broad institutional altcoin breadth is completely washed out: 0% of the Top-12 Liquid Majors are positive over 24h or 7d (median 7d change -6.74%; relative outperformers LINK -4.8%, SOL -5.4%, XRP -5.6%; laggards ONDO -9.3%, SUI -12.0%, AAVE -16.3%).",
       "ETH/BTC sits near multi-year capitulation lows (0.02805, -3.5% 30d, +0.78% 14d early stabilization); capital rotation remains pre-Phase-1 (cash/BTC defensive preservation).",
-      "High-beta perps & DeFi infrastructure (HYPE $61.34 -10.9% 7d on $983M vol, MORPHO -9.1% 7d, ENA, ETHFI) draw recurring trader attention but remain correlated to BTC beta without independent breakout volume.",
-      "AI infrastructure & agent tokens (TAO $180.91 -6.1% 7d, VIRTUAL) are framed across channels as a 2027-28 valuation-reset thesis alongside Nvidia/AI-equity volatility rather than an active spot-driven rotation today.",
-      "Sporadic meme/micro-cap mentions (PUMP, FARTCOIN, TIBBIR, TRUMP, QNT) in KOL feeds represent isolated scalps or paid-funnel teasers with zero sector-wide follow-through."
+      "High-beta perps & DeFi infrastructure (HYPE $61.34 -10.9% 7d on $983M vol, MORPHO -9.1% 7d, ENA, ETHFI) draw recurring trader attention but remain correlated to BTC beta without independent breakout volume."
     ],
     "recurring_shilled_tickers": [
       "HYPE",
@@ -86,12 +87,14 @@
       "PUMP",
       "FARTCOIN",
       "TIBBIR",
-      "TRUMP"
+      "TRUMP",
+      "BCH",
+      "WLFI"
     ],
     "channel_credibility_notes": {
-      "ProfitCircle_Official": "BTC-attention claim is anecdotal and unsupported by supplied market data; the time-limited paid-subscription offer is promotional, not evidence of accumulation.",
+      "ProfitCircle_Official": "Self-reported BTC purchase and allocation are unverified; BCH trade promotion and prior-call claims are not independently validated. Paid-service promotion is not market evidence.",
       "shitcapcentral": "No posts today; no new evidence.",
-      "researchcitadel": "No posts today; no new evidence.",
+      "researchcitadel": "Cautious bottoming commentary; WLFI, stablecoin, Binance SAFU, and insider-front-running claims are unverified in the supplied data.",
       "blockchainwhispersbaby": "No posts today; no new evidence."
     }
   },
@@ -130,6 +133,13 @@
       "confidence": 88,
       "bull_ignition_score": 54,
       "direct_answer": "No. Today's move does not confirm the start of a bull run: BTC is down 3.83% over 24 hours and remains well below its 20D, 50D, and falling 200D SMAs. Extreme fear, quiet negative derivatives positioning, improving weekly major-coin breadth, and decelerating stablecoin outflows are constructive bottoming signals, but spot demand and liquidity have not turned decisively positive."
+    },
+    {
+      "date": "2026-11-29",
+      "phase": "Capitulation / Bottoming Watch",
+      "confidence": 90,
+      "bull_ignition_score": 45,
+      "direct_answer": "No. Today's move is not the start of a confirmed bull run: BTC is down 1.91% over 7 days, remains 20.34% below its 50D SMA, and spot volume is only 0.38x its 20-day average. Extreme Fear, quiet negative funding, and decelerating stablecoin outflows support a bottoming watch, but spot absorption and a liquidity turn are unconfirmed."
     }
   ]
 }
