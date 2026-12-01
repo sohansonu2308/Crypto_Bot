@@ -1,12 +1,12 @@
 {
   "version": 2,
   "initialized": true,
-  "last_updated_utc": "2026-12-01T15:24:49.553801+00:00",
+  "last_updated_utc": "2026-12-01T19:48:34.650424+00:00",
   "channel_checkpoints": {
     "researchcitadel": 1233,
     "shitcapcentral": 3100,
     "blockchainwhispersbaby": 15523,
-    "ProfitCircle_Official": 6725
+    "ProfitCircle_Official": 6726
   },
   "channel_baselines": {
     "researchcitadel": {
@@ -32,6 +32,9 @@
   },
   "memory": {
     "macro_themes": [
+      "Fiat stablecoin contraction and USDT discount",
+      "Fed liquidity expansion diverges from crypto outflows",
+      "Extreme fear alongside broad major-cap gains",
       "Nov 24–Dec 1 range chop ($58.4k–$61.6k): 10D higher-low formed and Coinbase premium ticked +1.9 bps, but BTC remains -2.9% below 20D SMA ($62.2k) and -16.5% below 50D SMA ($72.4k).",
       "Primary bull-run blocker: pure fiat USDT+USDC shrank -$1.62B (-0.66% 7d) and Kraken USDT/USD sits at -10.3 bps ($0.99897), proving net fiat redemptions persist despite +1.47% 4w Fed liquidity.",
       "Derivatives remain clean: Hyperliquid BTC 8h funding (+0.010%) and perp basis (-7.5 bps below spot) show zero long froth at Extreme Fear (12)."
@@ -117,8 +120,8 @@
       "date": "2026-12-01",
       "phase": "Capitulation / Bottoming Watch",
       "confidence": 88,
-      "bull_ignition_score": 47,
-      "direct_answer": "No — range bounce to $60.6k shows a 10D higher-low and +1.9 bps Coinbase premium, but -$1.62B (7d) USDT+USDC outflow and -10.3 bps USDT discount block real bull ignition."
+      "bull_ignition_score": 48,
+      "direct_answer": "No — stablecoin redemptions persist and BTC remains 16% below its 50D SMA, despite a constructive rebound and broad major-cap gains."
     }
   ]
 }
