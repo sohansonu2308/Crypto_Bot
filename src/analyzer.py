@@ -85,6 +85,11 @@ class RollingStateUpdate(BaseModel):
     channel_credibility_notes: dict[str, str] = Field(default_factory=dict)
 
 
+class ChannelAuditItem(BaseModel):
+    claim: str
+    verdict: str
+
+
 class DailyReport(BaseModel):
     report_date_utc: str
     macro_phase: BullRunPhase
@@ -98,6 +103,7 @@ class DailyReport(BaseModel):
     verified_signals: list[str] = Field(default_factory=list)
     manipulation_watch: list[str] = Field(default_factory=list)
     channel_pulse: dict[str, str] = Field(default_factory=dict)
+    channel_audit: dict[str, ChannelAuditItem] = Field(default_factory=dict)
     rolling_state_update: RollingStateUpdate = Field(default_factory=RollingStateUpdate)
 
 
@@ -235,10 +241,10 @@ class CryptoAnalyzer:
         system_prompt = (
             "You are Pass 1 of an institutional crypto contrarian signal filter. Given today's raw Telegram posts:\n"
             "1. Deduplicate overlapping cross-channel posts into concise themes.\n"
-            "2. Extract up to 10 most-mentioned speculative altcoin tickers (uppercase; DO NOT include BTC, ETH, USDT, USDC).\n"
-            "3. Identify active sectors (e.g., AI, RWA, DeFi, Memes, L1/L2).\n"
-            "4. Flag coordinated cross-channel shilling, VIP/paid-funnel hindsight marketing, unverified insider claims, and FOMO/apathy extremes.\n"
-            "5. Provide a 1-sentence behavioral summary per channel."
+            "2. Extract up to 10 most-mentioned CRYPTO altcoin tickers (uppercase; DO NOT include BTC, ETH, USDT, USDC, or equities/commodities like NVDA, COIN, SILVER, GOLD, OIL, NATGAS, SPX).\n"
+            "3. Identify active crypto sectors ONLY if explicitly discussed.\n"
+            "4. Flag coordinated cross-channel shilling, VIP/paid-funnel hindsight marketing, and unverified insider claims.\n"
+            "5. Provide a concrete 1-sentence summary of what each active channel actually claimed today (mention specific tickers/levels/events; omit 0-post channels)."
         )
         telemetry_block = (
             f"Quantitative Channel Telemetry (Apathy & Promo Spam):\n{telemetry.model_dump_json(indent=2)}\n\n"
@@ -303,37 +309,41 @@ class CryptoAnalyzer:
         pass2: Pass2RealityCheck,
         market_snapshot: MarketSnapshot,
         state: BotState,
+        messages_by_channel: dict[str, list[TelegramMessage]] | None = None,
         scorecard: BullIgnitionScorecard | None = None,
         telemetry: TelegramTelemetrySummary | None = None,
         report_date_utc: str | None = None,
     ) -> DailyReport:
-        """Pass 3 (reasoning_model): Produce the final whale-grade daily briefing and rolling state update."""
+        """Pass 3 (reasoning_model): Produce a razor-sharp, non-repetitive daily briefing."""
         date_str = report_date_utc or datetime.now(timezone.utc).strftime("%Y-%m-%d")
         quant_card = scorecard or compute_bull_ignition_scorecard(market_snapshot, telemetry)
+        all_messages = sorted(
+            [m for msgs in (messages_by_channel or {}).values() for m in msgs],
+            key=lambda m: (m.timestamp_utc, m.message_id),
+        )
 
         system_prompt = (
-            "You are Pass 3 (Head of Whale Macro Strategy) writing the daily bull-run inflection briefing.\n"
-            "1. `macro_phase`: Choose EXACTLY ONE of:\n"
-            "   ['Markdown / Liquidity Drain', 'Capitulation / Bottoming Watch', 'Stealth Accumulation', "
-            "'Early Bull Ignition', 'Confirmed Bull Trend', 'Bull Trap / Distribution'].\n"
-            "   Never label low-sentiment selloffs (Fear & Greed < 25) as Distribution; align closely with the "
-            "Deterministic Bull-Ignition Scorecard unless there is an overwhelming structural reason.\n"
-            "2. Directly answer: 'Based on today's move, is this actually the start of a bull run or not?'\n"
-            "3. `what_must_flip_for_bull_run`: List 2-4 concrete, measurable triggers (e.g., USDT+USDC 7d > 0%, "
-            "USDT peg > 0 bps, Coinbase premium > +4 bps, BTC reclaiming 50D SMA on >1.5x spot volume) needed next.\n"
-            "4. Separate real volume sectors (from the 12-major benchmark & verified alts) from Telegram exit-liquidity hype.\n"
-            "5. Never put BTC, ETH, SOL, BNB, XRP, USDT, or USDC into `recurring_shilled_tickers`."
+            "You are Pass 3 (Head of Whale Macro Strategy) writing a CONCISE, zero-fluff daily Telegram briefing.\n"
+            "BREVITY & ZERO-REPETITION RULES (STRICT):\n"
+            "1. `macro_phase`: EXACTLY ONE of ['Markdown / Liquidity Drain', 'Capitulation / Bottoming Watch', "
+            "'Stealth Accumulation', 'Early Bull Ignition', 'Confirmed Bull Trend', 'Bull Trap / Distribution'].\n"
+            "2. `bull_run_direct_answer`: MAX 35 WORDS (1–2 crisp sentences). Start with 'Yes —' or 'No —' and give ONLY the decisive reason.\n"
+            "3. `what_must_flip_for_bull_run`: Exactly 2–3 ultra-short, concrete items (MAX 14 words each, e.g., 'USDT+USDC 7d flips > +0.3% and USDT peg >= 0 bps').\n"
+            "4. `channel_audit`: For EACH channel that posted >=1 message today (DO NOT include 0-post channels or '@overall'), provide:\n"
+            "   - `claim`: MAX 18 words stating concretely what they posted (name exact tickers, levels, or promos from today's raw messages).\n"
+            "   - `verdict`: MAX 15 words stating how hard market data validates or debunks it.\n"
+            "5. `altcoin_pulse_summary`: MAX 22 words. Leave `real_volume_sectors`, `pure_hype_sectors`, and `manipulation_watch` EMPTY (`[]`) unless there is a genuine crypto token rotation or fake-news/shill alert today—NEVER write filler like 'None confirmed' or repeat macro stats.\n"
+            "6. In `rolling_state_update.channel_credibility_notes`, ONLY include a channel if its long-term credibility profile meaningfully changed (NEVER write 'No posts today'). Never include BTC, ETH, SOL, BNB, XRP, USDT, USDC, or equities/commodities in `recurring_shilled_tickers`."
         )
         telemetry_json = telemetry.model_dump_json(indent=2) if telemetry else "null"
         user_prompt = (
             f"Report Date (UTC): {date_str}\n\n"
             f"Deterministic Bull-Ignition Scorecard (0-100):\n{quant_card.model_dump_json(indent=2)}\n\n"
+            f"Today's Raw Channel Posts (for exact claim verification):\n{_format_messages_for_prompt(all_messages, max_chars=12_000)}\n\n"
             f"Telegram Retail Apathy & Promo Telemetry:\n{telemetry_json}\n\n"
-            f"Historical Playbook Reference:\n{self.playbook_text}\n\n"
             f"Pass 1 Telegram Digest:\n{pass1.model_dump_json(indent=2)}\n\n"
             f"Pass 2 Reality Check:\n{pass2.model_dump_json(indent=2)}\n\n"
-            f"Objective Market Snapshot:\n{market_snapshot.model_dump_json(indent=2)}\n\n"
-            f"Existing Rolling State Memory:\n{state.memory.model_dump_json(indent=2)}"
+            f"Objective Market Snapshot:\n{market_snapshot.model_dump_json(indent=2)}"
         )
 
         report = self.llm.complete_structured(

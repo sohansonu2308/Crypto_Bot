@@ -200,8 +200,20 @@ class StateStore:
             )
         if channel_credibility_notes:
             for raw_ch, note in channel_credibility_notes.items():
-                if note and note.strip():
-                    state.memory.channel_credibility_notes[normalize_channel_name(raw_ch)] = note.strip()
+                if not note or not note.strip():
+                    continue
+                cleaned_note = note.strip()
+                lower_note = cleaned_note.lower()
+                # Never overwrite standing 60-day credibility profiles with empty "no posts today" blurbs
+                if any(
+                    phrase in lower_note
+                    for phrase in ("no posts", "no new evidence", "no new signal", "silent today")
+                ):
+                    continue
+                ch_key = normalize_channel_name(raw_ch)
+                if ch_key == "overall":
+                    continue
+                state.memory.channel_credibility_notes[ch_key] = cleaned_note
 
         return state
 

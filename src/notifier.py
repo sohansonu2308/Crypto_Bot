@@ -1,16 +1,18 @@
-"""Markdown report formatting, archiving, and Telegram Bot API delivery with 4,096-char chunking."""
+"""Concise single-screen briefing formatter (Markdown archive + native Telegram HTML with post links)."""
 
 from __future__ import annotations
 
+import html
 import logging
 from pathlib import Path
 
 import httpx
 
-from src.analyzer import BaselineSynthesis, DailyReport
+from src.analyzer import BaselineSynthesis, ChannelAuditItem, DailyReport
+from src.config import normalize_channel_name
 from src.market_data import MarketSnapshot
 from src.quant_scoring import BullIgnitionScorecard, compute_bull_ignition_scorecard
-from src.telegram_ingest import TelegramTelemetrySummary
+from src.telegram_ingest import TelegramMessage, TelegramTelemetrySummary
 
 logger = logging.getLogger(__name__)
 
@@ -29,8 +31,8 @@ def _fmt_usd(value: float | None) -> str:
     if abs_val >= 1e6:
         return f"{sign}${abs_val / 1e6:.2f}M"
     if abs_val >= 1_000:
-        return f"{sign}${abs_val:,.2f}"
-    return f"{sign}${abs_val:.4f}"
+        return f"{sign}${abs_val:,.0f}"
+    return f"{sign}${abs_val:,.2f}"
 
 
 def _fmt_pct(value: float | None, digits: int = 2) -> str:
@@ -47,23 +49,41 @@ def _fmt_bps(value: float | None) -> str:
     return f"{sign}{value:.1f} bps"
 
 
-def _format_scorecard_block(card: BullIgnitionScorecard) -> list[str]:
-    flags: list[str] = []
-    if card.disbelief_rally_flag:
-        flags.append("DISBELIEF RALLY SETUP")
-    if card.bull_trap_risk_flag:
-        flags.append("BULL-TRAP / CROWDED LEVERAGE WARNING")
-    flag_str = f" | Flags: `{', '.join(flags)}`" if flags else ""
+def _build_post_links_md(channel: str, msgs: list[TelegramMessage]) -> str:
+    """Build compact clickable Markdown post-ID links for direct 1-tap verification."""
+    if not msgs:
+        return ""
+    ch = normalize_channel_name(channel)
+    ids = sorted(m.message_id for m in msgs)
+    if len(ids) <= 3:
+        return ", ".join(f"[#{mid}](https://t.me/{ch}/{mid})" for mid in ids)
+    return f"[#{ids[0]}](https://t.me/{ch}/{ids[0]})–[#{ids[-1]}](https://t.me/{ch}/{ids[-1]}) ({len(ids)} posts)"
 
-    return [
-        "### Deterministic Bull-Ignition Scorecard",
-        f"- **Composite Score:** `{card.total_score} / 100` (Quant Regime: `{card.quant_suggested_phase}`){flag_str}",
-        f"  - Fiat Liquidity & Macro: `{card.liquidity_pillar.score:.1f}/{card.liquidity_pillar.max_score:.0f}`",
-        f"  - BTC Spot Structure & Demand: `{card.spot_structure_pillar.score:.1f}/{card.spot_structure_pillar.max_score:.0f}`",
-        f"  - Derivatives Disbelief & Skew: `{card.derivatives_pillar.score:.1f}/{card.derivatives_pillar.max_score:.0f}`",
-        f"  - Breadth & Capital Rotation: `{card.breadth_rotation_pillar.score:.1f}/{card.breadth_rotation_pillar.max_score:.0f}`",
-        f"  - Contrarian Sentiment & Apathy: `{card.contrarian_sentiment_pillar.score:.1f}/{card.contrarian_sentiment_pillar.max_score:.0f}`",
-    ]
+
+def _build_post_links_html(channel: str, msgs: list[TelegramMessage]) -> str:
+    """Build compact clickable HTML post-ID links for Telegram Bot API."""
+    if not msgs:
+        return ""
+    ch = html.escape(normalize_channel_name(channel))
+    ids = sorted(m.message_id for m in msgs)
+    if len(ids) <= 3:
+        return ", ".join(f'<a href="https://t.me/{ch}/{mid}">#{mid}</a>' for mid in ids)
+    return f'<a href="https://t.me/{ch}/{ids[0]}">#{ids[0]}</a>–<a href="https://t.me/{ch}/{ids[-1]}">#{ids[-1]}</a> ({len(ids)} posts)'
+
+
+def _resolve_channel_audit(
+    channel: str,
+    report: DailyReport,
+) -> ChannelAuditItem | None:
+    norm = normalize_channel_name(channel)
+    for k, item in report.channel_audit.items():
+        if normalize_channel_name(k).lower() == norm.lower():
+            return item
+    for k, text in report.channel_pulse.items():
+        if normalize_channel_name(k).lower() == norm.lower() and text.strip():
+            if "no posts" not in text.lower():
+                return ChannelAuditItem(claim=text.strip(), verdict="Unverified channel commentary.")
+    return None
 
 
 def format_daily_report_markdown(
@@ -71,8 +91,10 @@ def format_daily_report_markdown(
     snapshot: MarketSnapshot,
     scorecard: BullIgnitionScorecard | None = None,
     telemetry: TelegramTelemetrySummary | None = None,
+    messages_by_channel: dict[str, list[TelegramMessage]] | None = None,
+    prev_score: int | None = None,
 ) -> str:
-    """Render the Whale-Grade DailyReport + Scorecard + MarketSnapshot into Markdown."""
+    """Render a crisp, single-screen, zero-repetition Markdown briefing with post verification links."""
     card = scorecard or compute_bull_ignition_scorecard(snapshot, telemetry)
     m = snapshot.macro
     st = snapshot.structure
@@ -82,70 +104,182 @@ def format_daily_report_markdown(
     br = snapshot.breadth
     sent = snapshot.sentiment
 
+    delta_str = f" (Δ `{card.total_score - prev_score:+d}` vs prev)" if prev_score is not None else ""
+    flags: list[str] = []
+    if card.disbelief_rally_flag:
+        flags.append("DISBELIEF RALLY")
+    if card.bull_trap_risk_flag:
+        flags.append("BULL-TRAP RISK")
+    flag_str = f" | `{' / '.join(flags)}`" if flags else ""
+
     lines: list[str] = [
-        f"# Daily Crypto Bull-Run Briefing — {report.report_date_utc}",
+        f"# Daily Bull-Run Check — {report.report_date_utc}",
         "",
-        "## 1. Macro Bull Run Verdict",
-        f"- **Phase:** `{report.macro_phase}` (LLM Confidence: `{report.confidence_score}%`)",
-        f"- **Is this the start of a bull run?** {report.bull_run_direct_answer}",
+        "## Verdict & Deterministic Bull-Ignition Scorecard",
+        f"- **Phase:** `{report.macro_phase}` (Confidence: `{report.confidence_score}%`){flag_str}",
+        f"- **Bull-Ignition Score:** `{card.total_score} / 100`{delta_str} — Liq `{card.liquidity_pillar.score:.0f}/25` · Spot `{card.spot_structure_pillar.score:.0f}/25` · Perps `{card.derivatives_pillar.score:.0f}/20` · Breadth `{card.breadth_rotation_pillar.score:.0f}/15` · Sent `{card.contrarian_sentiment_pillar.score:.0f}/15`",
+        f"- **Start of a Bull Run?** {report.bull_run_direct_answer}",
         "",
-        *_format_scorecard_block(card),
+        "## Market Plumbing (Ground Truth)",
+        f"- **Price & Trend:** BTC {_fmt_usd(m.btc.price_usd)} ({_fmt_pct(m.btc.change_24h_pct, 1)} 24h, {_fmt_pct(m.btc.change_7d_pct, 1)} 7d | vs 20D {_fmt_pct(st.btc_dist_sma20_pct, 1)}, vs 50D {_fmt_pct(st.btc_dist_sma50_pct, 1)}) · ETH {_fmt_usd(m.eth.price_usd)} (`ETH/BTC` {st.eth_btc_ratio if st.eth_btc_ratio is not None else 'N/A'})",
+        f"- **Spot vs Perps:** Vol `{f'{st.spot_volume_20d_ratio:.2f}x' if st.spot_volume_20d_ratio is not None else 'N/A'}` 20D · CB Prem `{_fmt_bps(fl.coinbase_premium_bps)}` · HL 8h Fund `{_fmt_pct(lev.btc.funding_rate_8h_pct, 4)}` · Basis `{_fmt_bps(lev.btc.perp_basis_bps)}` · DVOL `{lev.options.btc_dvol_index if lev.options.btc_dvol_index is not None else 'N/A'}`",
+        f"- **Fiat Liquidity:** USDT+USDC {_fmt_usd(liq.fiat_stablecoin_mcap_usd)} (`{_fmt_pct(liq.fiat_stablecoin_7d_change_pct)}` 7d, Accel `{_fmt_pct(liq.fiat_stablecoin_7d_accel_pct)}`) · USDT Peg `{_fmt_bps(fl.usdt_peg_deviation_bps)}` · Fed Liq `{_fmt_pct(liq.fed_net_liquidity_4w_change_pct)}` 4w",
+        f"- **Breadth & Sentiment:** Top-12 Majors Green 7d `{f'{br.majors_positive_7d_pct:.0f}%' if br.majors_positive_7d_pct is not None else 'N/A'}` ({', '.join(br.leaders_7d[:2]) if br.leaders_7d else 'N/A'}) · BTC.D `{_fmt_pct(m.btc_dominance_pct, 1)}` · F&G `{sent.fear_greed_value if sent.fear_greed_value is not None else 'N/A'}` ({sent.fear_greed_label or 'N/A'})",
+        f"- **Altcoin Pulse:** {report.altcoin_pulse_summary}",
         "",
-        "### Institutional Market Ground Truth",
-        f"- **BTC:** {_fmt_usd(m.btc.price_usd)} (24h: {_fmt_pct(m.btc.change_24h_pct)} | 7d: {_fmt_pct(m.btc.change_7d_pct)}) | **ETH:** {_fmt_usd(m.eth.price_usd)} (`ETH/BTC`: {st.eth_btc_ratio if st.eth_btc_ratio is not None else 'N/A'}, 14d: {_fmt_pct(st.eth_btc_14d_change_pct)})",
-        f"- **BTC Trend Structure:** vs 20D SMA {_fmt_pct(st.btc_dist_sma20_pct)} | vs 50D SMA {_fmt_pct(st.btc_dist_sma50_pct)} | vs 200D SMA {_fmt_pct(st.btc_dist_sma200_pct)} | 20D Range Pct: {f'{st.btc_donchian_20d_pct:.0f}%' if st.btc_donchian_20d_pct is not None else 'N/A'} | Spot Vol: {f'{st.spot_volume_20d_ratio:.2f}x' if st.spot_volume_20d_ratio is not None else 'N/A'} 20D avg",
-        f"- **US Institutional & Fiat Tells:** Coinbase Spot Premium `{_fmt_bps(fl.coinbase_premium_bps)}` | Kraken `USDT/USD` `{f'${fl.kraken_usdt_usd:.5f}' if fl.kraken_usdt_usd is not None else 'N/A'}` (`{_fmt_bps(fl.usdt_peg_deviation_bps)}`)",
-        f"- **Perps & Options ({lev.btc.source}):** BTC 8h Funding `{_fmt_pct(lev.btc.funding_rate_8h_pct, 4)}` | Basis `{_fmt_bps(lev.btc.perp_basis_bps)}` | OI {_fmt_usd(lev.btc.open_interest_usd)} | Deribit DVOL `{lev.options.btc_dvol_index if lev.options.btc_dvol_index is not None else 'N/A'}` | Put/Call OI `{lev.options.btc_put_call_oi_ratio if lev.options.btc_put_call_oi_ratio is not None else 'N/A'}`",
-        f"- **Pure Fiat Stables (USDT+USDC):** {_fmt_usd(liq.fiat_stablecoin_mcap_usd)} (7d: {_fmt_pct(liq.fiat_stablecoin_7d_change_pct)} | 30d: {_fmt_pct(liq.fiat_stablecoin_30d_change_pct)} | WoW Accel: {_fmt_pct(liq.fiat_stablecoin_7d_accel_pct)})",
-        f"- **Macro & TVL:** US Fed Net Liquidity {f'${liq.fed_net_liquidity_usd_bn:,.0f}B' if liq.fed_net_liquidity_usd_bn is not None else 'N/A'} (4w: {_fmt_pct(liq.fed_net_liquidity_4w_change_pct)}) | DeFi TVL {_fmt_usd(liq.defi_tvl_usd)} (7d: {_fmt_pct(liq.defi_tvl_7d_change_pct)})",
-        f"- **Majors Breadth & Sentiment:** BTC.D {_fmt_pct(m.btc_dominance_pct)} | Top-12 Majors Green 7d: `{f'{br.majors_positive_7d_pct:.0f}%' if br.majors_positive_7d_pct is not None else 'N/A'}` | Fear & Greed: `{sent.fear_greed_value if sent.fear_greed_value is not None else 'N/A'}` ({sent.fear_greed_label or 'N/A'}, 7d delta: `{f'{sent.fear_greed_7d_delta:+.0f}' if sent.fear_greed_7d_delta is not None else 'N/A'}`)",
+        "## Channel Audit (Tap Post ID to Verify)",
     ]
 
-    if telemetry is not None:
-        apathy_str = (
-            f"{telemetry.overall_views_apathy_ratio:.2f}x of 60d median"
-            if telemetry.overall_views_apathy_ratio is not None
-            else "N/A"
-        )
-        lines.append(
-            f"- **Telegram Retail Telemetry:** {telemetry.total_posts} posts | Views Apathy `{apathy_str}` | Promo/Hindsight Spam `{telemetry.overall_promo_spam_ratio * 100:.0f}%`"
-        )
+    msgs_map = {normalize_channel_name(k): v for k, v in (messages_by_channel or {}).items()}
+    all_channels = list(msgs_map.keys()) or [
+        normalize_channel_name(k)
+        for k in (list(report.channel_audit.keys()) or list(report.channel_pulse.keys()))
+        if normalize_channel_name(k).lower() != "overall"
+    ]
+
+    silent_channels: list[str] = []
+    active_rendered = 0
+    for ch in all_channels:
+        ch_msgs = msgs_map.get(ch, [])
+        audit_item = _resolve_channel_audit(ch, report)
+        if not ch_msgs and audit_item is None:
+            silent_channels.append(f"@{ch}")
+            continue
+        if msgs_map and not ch_msgs:
+            silent_channels.append(f"@{ch}")
+            continue
+
+        links_md = _build_post_links_md(ch, ch_msgs)
+        tel = telemetry.per_channel.get(ch) if telemetry else None
+        meta_bits: list[str] = []
+        if links_md:
+            meta_bits.append(links_md)
+        if tel and tel.views_apathy_ratio is not None:
+            meta_bits.append(f"views `{tel.views_apathy_ratio:.2f}x`")
+        if tel and tel.promo_spam_posts > 0:
+            meta_bits.append(f"promo `{tel.promo_spam_posts}/{tel.posts_count}`")
+        meta_str = f" ({' · '.join(meta_bits)})" if meta_bits else ""
+
+        if audit_item:
+            lines.append(f"- **@{ch}**{meta_str}: {audit_item.claim} → *{audit_item.verdict}*")
+        else:
+            lines.append(f"- **@{ch}**{meta_str}: Routine commentary; no verified catalyst.")
+        active_rendered += 1
+
+    if silent_channels:
+        lines.append(f"- **Silent (0 posts):** {', '.join(silent_channels)}")
+    elif active_rendered == 0:
+        lines.append("- Quiet across all tracked channels today.")
+
+    if report.manipulation_watch:
+        lines.extend(["", "## Shill & Rumor Watch"])
+        lines.extend(f"- {item}" for item in report.manipulation_watch[:3])
 
     if report.what_must_flip_for_bull_run:
-        lines.extend(["", "### What Must Flip Next for Bull Ignition"])
-        lines.extend(f"- {item}" for item in report.what_must_flip_for_bull_run)
-
-    lines.extend(
-        [
-            "",
-            "## 2. Altcoin Rotation & Narrative Pulse",
-            f"- **Rotation Stage:** {report.altcoin_rotation_stage}",
-            f"- **Real Volume Sectors:** {', '.join(report.real_volume_sectors) if report.real_volume_sectors else 'None confirmed'}",
-            f"- **Pure Telegram Hype Sectors:** {', '.join(report.pure_hype_sectors) if report.pure_hype_sectors else 'None flagged'}",
-            f"- **Summary:** {report.altcoin_pulse_summary}",
-            "",
-            "## 3. Verified Signals",
-        ]
-    )
-    if report.verified_signals:
-        lines.extend(f"- {sig}" for sig in report.verified_signals)
-    else:
-        lines.append("- No major verified catalysts today.")
-
-    lines.extend(["", "## 4. Manipulation & Fake News Watch"])
-    if report.manipulation_watch:
-        lines.extend(f"- {item}" for item in report.manipulation_watch)
-    else:
-        lines.append("- No coordinated manipulation or major unverified rumors flagged today.")
-
-    lines.extend(["", "## 5. Channel Pulse (Narrative vs. Reality)"])
-    if report.channel_pulse:
-        for ch, summary in report.channel_pulse.items():
-            lines.append(f"- **@{ch.lstrip('@')}:** {summary}")
-    else:
-        lines.append("- No new channel activity recorded.")
+        lines.extend(["", "## Triggers Needed for Bull Ignition"])
+        lines.extend(f"- {item}" for item in report.what_must_flip_for_bull_run[:3])
 
     return "\n".join(lines).strip() + "\n"
+
+
+def format_daily_report_telegram_html(
+    report: DailyReport,
+    snapshot: MarketSnapshot,
+    scorecard: BullIgnitionScorecard | None = None,
+    telemetry: TelegramTelemetrySummary | None = None,
+    messages_by_channel: dict[str, list[TelegramMessage]] | None = None,
+    prev_score: int | None = None,
+) -> str:
+    """Render a native Telegram HTML single-screen card (immune to '_' in @ProfitCircle_Official)."""
+    card = scorecard or compute_bull_ignition_scorecard(snapshot, telemetry)
+    m = snapshot.macro
+    st = snapshot.structure
+    fl = snapshot.spot_flows
+    lev = snapshot.leverage
+    liq = snapshot.liquidity
+    br = snapshot.breadth
+    sent = snapshot.sentiment
+    esc = html.escape
+
+    delta_str = f" (Δ <code>{card.total_score - prev_score:+d}</code>)" if prev_score is not None else ""
+    flags: list[str] = []
+    if card.disbelief_rally_flag:
+        flags.append("DISBELIEF RALLY")
+    if card.bull_trap_risk_flag:
+        flags.append("BULL-TRAP RISK")
+    flag_str = f" · <code>{esc(' / '.join(flags))}</code>" if flags else ""
+
+    lines: list[str] = [
+        f"📊 <b>Daily Bull-Run Check — {esc(report.report_date_utc)}</b>",
+        "",
+        f"🧭 <b>VERDICT:</b> <code>{esc(report.macro_phase)}</code> ({report.confidence_score}%){flag_str}",
+        f"• <b>Score:</b> <code>{card.total_score}/100</code>{delta_str} (Liq <code>{card.liquidity_pillar.score:.0f}/25</code> · Spot <code>{card.spot_structure_pillar.score:.0f}/25</code> · Perps <code>{card.derivatives_pillar.score:.0f}/20</code> · Breadth <code>{card.breadth_rotation_pillar.score:.0f}/15</code> · Sent <code>{card.contrarian_sentiment_pillar.score:.0f}/15</code>)",
+        f"• <b>Bull Run Start?</b> {esc(report.bull_run_direct_answer)}",
+        "",
+        "📈 <b>MARKET PLUMBING</b>",
+        f"• <b>BTC:</b> <code>{_fmt_usd(m.btc.price_usd)}</code> ({_fmt_pct(m.btc.change_24h_pct, 1)} 24h | vs 20D <code>{_fmt_pct(st.btc_dist_sma20_pct, 1)}</code>, 50D <code>{_fmt_pct(st.btc_dist_sma50_pct, 1)}</code>) · <b>ETH:</b> <code>{_fmt_usd(m.eth.price_usd)}</code>",
+        f"• <b>Spot/Perps:</b> Vol <code>{f'{st.spot_volume_20d_ratio:.2f}x' if st.spot_volume_20d_ratio is not None else 'N/A'}</code> · CB Prem <code>{_fmt_bps(fl.coinbase_premium_bps)}</code> · Fund <code>{_fmt_pct(lev.btc.funding_rate_8h_pct, 4)}</code> · Basis <code>{_fmt_bps(lev.btc.perp_basis_bps)}</code>",
+        f"• <b>Liquidity:</b> USDT+USDC <code>{_fmt_usd(liq.fiat_stablecoin_mcap_usd)}</code> (7d <code>{_fmt_pct(liq.fiat_stablecoin_7d_change_pct)}</code>, Accel <code>{_fmt_pct(liq.fiat_stablecoin_7d_accel_pct)}</code>) · USDT Peg <code>{_fmt_bps(fl.usdt_peg_deviation_bps)}</code>",
+        f"• <b>Breadth/Sent:</b> Top-12 Majors 7d <code>{f'{br.majors_positive_7d_pct:.0f}%' if br.majors_positive_7d_pct is not None else 'N/A'}</code> green · BTC.D <code>{_fmt_pct(m.btc_dominance_pct, 1)}</code> · F&amp;G <code>{sent.fear_greed_value if sent.fear_greed_value is not None else 'N/A'}</code>",
+        f"• <b>Alts:</b> {esc(report.altcoin_pulse_summary)}",
+        "",
+        "📡 <b>CHANNEL AUDIT (Tap ID to Verify)</b>",
+    ]
+
+    msgs_map = {normalize_channel_name(k): v for k, v in (messages_by_channel or {}).items()}
+    all_channels = list(msgs_map.keys()) or [
+        normalize_channel_name(k)
+        for k in (list(report.channel_audit.keys()) or list(report.channel_pulse.keys()))
+        if normalize_channel_name(k).lower() != "overall"
+    ]
+
+    silent_channels: list[str] = []
+    active_rendered = 0
+    for ch in all_channels:
+        ch_msgs = msgs_map.get(ch, [])
+        audit_item = _resolve_channel_audit(ch, report)
+        if not ch_msgs and audit_item is None:
+            silent_channels.append(f"@{esc(ch)}")
+            continue
+        if msgs_map and not ch_msgs:
+            silent_channels.append(f"@{esc(ch)}")
+            continue
+
+        links_html = _build_post_links_html(ch, ch_msgs)
+        tel = telemetry.per_channel.get(ch) if telemetry else None
+        meta_bits: list[str] = []
+        if links_html:
+            meta_bits.append(links_html)
+        if tel and tel.views_apathy_ratio is not None:
+            meta_bits.append(f"views {tel.views_apathy_ratio:.2f}x")
+        if tel and tel.promo_spam_posts > 0:
+            meta_bits.append(f"promo {tel.promo_spam_posts}/{tel.posts_count}")
+        meta_str = f" ({' · '.join(meta_bits)})" if meta_bits else ""
+
+        if audit_item:
+            lines.append(
+                f"• <b>@{esc(ch)}</b>{meta_str}: {esc(audit_item.claim)} → <i>{esc(audit_item.verdict)}</i>"
+            )
+        else:
+            lines.append(f"• <b>@{esc(ch)}</b>{meta_str}: Routine commentary; no verified catalyst.")
+        active_rendered += 1
+
+    if silent_channels:
+        lines.append(f"• <b>Silent (0 posts):</b> {', '.join(silent_channels)}")
+    elif active_rendered == 0:
+        lines.append("• Quiet across all tracked channels today.")
+
+    if report.manipulation_watch:
+        lines.extend(["", "🚨 <b>SHILL / RUMOR WATCH</b>"])
+        for item in report.manipulation_watch[:2]:
+            lines.append(f"• {esc(item)}")
+
+    if report.what_must_flip_for_bull_run:
+        lines.extend(["", "🎯 <b>TRIGGERS FOR BULL IGNITION</b>"])
+        for item in report.what_must_flip_for_bull_run[:3]:
+            lines.append(f"• {esc(item)}")
+
+    return "\n".join(lines).strip()
 
 
 def format_baseline_report_markdown(
@@ -163,12 +297,10 @@ def format_baseline_report_markdown(
     lines: list[str] = [
         f"# Initial {backfill_days}-Day Crypto Baseline Report (v2 Whale Edition)",
         "",
-        f"- **Baseline Phase:** `{baseline.baseline_phase}`",
-        f"- **Confidence:** `{baseline.confidence_score}%`",
+        f"- **Baseline Phase:** `{baseline.baseline_phase}` (Confidence: `{baseline.confidence_score}%`)",
+        f"- **Bull-Ignition Score:** `{card.total_score} / 100` (Quant Regime: `{card.quant_suggested_phase}`)",
         f"- **Messages Analyzed:** {total_msgs} ({counts_str})",
         f"- **BTC / ETH Reference:** {_fmt_usd(snapshot.macro.btc.price_usd)} / {_fmt_usd(snapshot.macro.eth.price_usd)} | BTC.D: {_fmt_pct(snapshot.macro.btc_dominance_pct)}",
-        "",
-        *_format_scorecard_block(card),
         "",
         "## Executive Summary",
         baseline.executive_summary,
@@ -266,8 +398,8 @@ class TelegramNotifier:
         logger.info("Archived report to %s", out_path)
         return out_path
 
-    def send_message(self, text: str) -> list[dict]:
-        """Send text to Telegram in <=4,096-character chunks; fallback to plain text on Markdown 400."""
+    def send_message(self, text: str, parse_mode: str = "Markdown") -> list[dict]:
+        """Send text to Telegram in <=4,096-character chunks; fallback to plain text on HTTP 400."""
         if not self.bot_token or not self.chat_id:
             raise ValueError("TELEGRAM_TOKEN and TELEGRAM_CHAT_ID are required to send Telegram messages.")
 
@@ -276,16 +408,17 @@ class TelegramNotifier:
         responses: list[dict] = []
 
         for idx, chunk in enumerate(chunks, start=1):
-            payload = {
+            payload: dict[str, object] = {
                 "chat_id": self.chat_id,
                 "text": chunk,
-                "parse_mode": "Markdown",
+                "parse_mode": parse_mode,
                 "disable_web_page_preview": True,
             }
             resp = self.http_client.post(url, json=payload)
             if resp.status_code == 400:
                 logger.warning(
-                    "Telegram rejected Markdown for chunk %d/%d; retrying as plain text.",
+                    "Telegram rejected %s for chunk %d/%d; retrying as plain text.",
+                    parse_mode,
                     idx,
                     len(chunks),
                 )

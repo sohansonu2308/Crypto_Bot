@@ -30,11 +30,12 @@ _DEFAULT_HEADERS = {
 
 # Promotional / VIP funnel / hindsight victory phrases common in retail KOL channels
 _PROMO_SPAM_RE = re.compile(
-    r"\b("
-    r"vip|premium\s+(?:group|channel|members|access)|paid\s+group|dm\s+to\s+join|"
+    r"(\b(?:"
+    r"vip|premium\s+(?:group|channel|members|access|services?)|paid\s+group|dm\s+to\s+join|"
     r"spots?\s+left|win\s*rate|accuracy|told\s+you|easy\s+\d+x|printed\s+hard|"
-    r"join\s+now|exclusive\s+access|book\s+your\s+seat|discount\s+code"
-    r")\b",
+    r"join\s+now|exclusive\s+access|book\s+your\s+seat|discount|black\s+friday|"
+    r"free[\s-]+money|infinite\s+money|inner\s+circle|macro\s+report"
+    r")\b|@premiumsupportline|@xbtanalyst|edge³)",
     re.IGNORECASE,
 )
 

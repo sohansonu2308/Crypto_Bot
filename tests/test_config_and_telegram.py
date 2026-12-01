@@ -148,6 +148,8 @@ def test_telegram_backfill_pagination_and_daily_checkpoints():
 
 def test_telegram_apathy_and_promo_spam_telemetry():
     assert is_promo_or_hindsight_spam("Join our VIP group! 94% win rate, 3 spots left!") is True
+    assert is_promo_or_hindsight_spam("50% Black Friday Discount via @PremiumSupportLine!") is True
+    assert is_promo_or_hindsight_spam("Same 58K -> 60K trade! Infinite Money Glitch!") is True
     assert is_promo_or_hindsight_spam("BTC spot volume rose 40% on Coinbase today.") is False
 
     ts = datetime(2026, 11, 24, 1, 0, tzinfo=timezone.utc)

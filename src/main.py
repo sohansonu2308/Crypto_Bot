@@ -15,6 +15,7 @@ from src.notifier import (
     TelegramNotifier,
     format_baseline_report_markdown,
     format_daily_report_markdown,
+    format_daily_report_telegram_html,
 )
 from src.quant_scoring import compute_bull_ignition_scorecard
 from src.state_store import StateStore, VerdictRecord
@@ -168,11 +169,17 @@ def run_pipeline(
 
             # Pass 3: final daily briefing & rolling state update
             today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            prev_score = (
+                state.verdict_history[-1].bull_ignition_score
+                if state.verdict_history
+                else None
+            )
             report = analyzer.run_daily_pass3(
                 pass1=pass1,
                 pass2=pass2,
                 market_snapshot=snapshot,
                 state=state,
+                messages_by_channel=messages_by_channel,
                 scorecard=scorecard,
                 telemetry=telemetry,
                 report_date_utc=today_utc,
@@ -182,6 +189,16 @@ def run_pipeline(
                 snapshot=snapshot,
                 scorecard=scorecard,
                 telemetry=telemetry,
+                messages_by_channel=messages_by_channel,
+                prev_score=prev_score,
+            )
+            telegram_html = format_daily_report_telegram_html(
+                report=report,
+                snapshot=snapshot,
+                scorecard=scorecard,
+                telemetry=telemetry,
+                messages_by_channel=messages_by_channel,
+                prev_score=prev_score,
             )
 
             store.update_checkpoints(state, _latest_ids_by_channel(messages_by_channel))
@@ -212,7 +229,7 @@ def run_pipeline(
             store.save(state)
             tg_notifier.archive_report(f"{report.report_date_utc}.md", report_md)
             if cfg.telegram.bot_token and cfg.telegram.chat_id:
-                tg_notifier.send_message(report_md)
+                tg_notifier.send_message(telegram_html, parse_mode="HTML")
             else:
                 logger.warning("TELEGRAM_TOKEN or TELEGRAM_CHAT_ID not set; skipping Telegram notification.")
             return report_md
