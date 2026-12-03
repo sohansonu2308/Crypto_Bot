@@ -1,12 +1,12 @@
 {
   "version": 2,
   "initialized": true,
-  "last_updated_utc": "2026-12-01T19:48:34.650424+00:00",
+  "last_updated_utc": "2026-12-03T00:57:36.082213+00:00",
   "channel_checkpoints": {
     "researchcitadel": 1233,
     "shitcapcentral": 3100,
     "blockchainwhispersbaby": 15523,
-    "ProfitCircle_Official": 6726
+    "ProfitCircle_Official": 6732
   },
   "channel_baselines": {
     "researchcitadel": {
@@ -32,6 +32,8 @@
   },
   "memory": {
     "macro_themes": [
+      "Crypto stablecoin outflows persist despite rising Fed net liquidity.",
+      "Extreme fear and quiet derivatives support a bottoming watch, not trend confirmation.",
       "Fiat stablecoin contraction and USDT discount",
       "Fed liquidity expansion diverges from crypto outflows",
       "Extreme fear alongside broad major-cap gains",
@@ -122,6 +124,13 @@
       "confidence": 88,
       "bull_ignition_score": 48,
       "direct_answer": "No — stablecoin redemptions persist and BTC remains 16% below its 50D SMA, despite a constructive rebound and broad major-cap gains."
+    },
+    {
+      "date": "2026-12-03",
+      "phase": "Capitulation / Bottoming Watch",
+      "confidence": 85,
+      "bull_ignition_score": 40,
+      "direct_answer": "No — BTC remains below major moving averages while stablecoin supply contracts and breadth is weak; bottoming signals are not confirmation."
     }
   ]
 }
