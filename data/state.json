@@ -1,12 +1,12 @@
 {
   "version": 2,
   "initialized": true,
-  "last_updated_utc": "2026-12-04T03:30:43.658431+00:00",
+  "last_updated_utc": "2026-12-05T11:04:29.674563+00:00",
   "channel_checkpoints": {
-    "researchcitadel": 1238,
-    "shitcapcentral": 3101,
+    "researchcitadel": 1246,
+    "shitcapcentral": 3117,
     "blockchainwhispersbaby": 15523,
-    "ProfitCircle_Official": 6746
+    "ProfitCircle_Official": 6761
   },
   "channel_baselines": {
     "researchcitadel": {
@@ -32,6 +32,8 @@
   },
   "memory": {
     "macro_themes": [
+      "Liquidity contraction and spot-led crypto selloff",
+      "Extreme fear without confirmed bottom",
       "Liquidity drain and sharp BTC drawdown",
       "Extreme fear without structural bottom confirmation",
       "Crypto stablecoin outflows persist despite rising Fed net liquidity.",
@@ -44,6 +46,8 @@
       "Derivatives remain clean: Hyperliquid BTC 8h funding (+0.010%) and perp basis (-7.5 bps below spot) show zero long froth at Extreme Fear (12)."
     ],
     "active_altcoin_narratives": [
+      "ETH/BTC relative resilience amid broad altcoin declines",
+      "Altcoin capitulation during BTC bottoming",
       "Selective altcoin outperformance versus BTC despite broad declines",
       "AI and quantum risks to Bitcoin security",
       "12-major benchmark rebounded to 100% green over 7d (DOGE +7.7%, SOL +5.5%, SUI +5.1%) alongside HYPE (+12.8%) and ENA (+11.3%), reflecting oversold relief rather than fiat-backed altseason.",
@@ -142,6 +146,13 @@
       "confidence": 94,
       "bull_ignition_score": 34,
       "direct_answer": "No — stablecoin outflows, a USDT discount, and collapsing BTC structure block a liquidity-backed bull run."
+    },
+    {
+      "date": "2026-12-05",
+      "phase": "Markdown / Liquidity Drain",
+      "confidence": 98,
+      "bull_ignition_score": 31,
+      "direct_answer": "No — liquidity is contracting as BTC suffers a sharp spot-led selloff, with no confirmed bottom or bullish breadth."
     }
   ]
 }
