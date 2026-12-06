@@ -1,12 +1,12 @@
 {
   "version": 2,
   "initialized": true,
-  "last_updated_utc": "2026-12-05T11:04:29.674563+00:00",
+  "last_updated_utc": "2026-12-06T10:46:07.754344+00:00",
   "channel_checkpoints": {
     "researchcitadel": 1246,
-    "shitcapcentral": 3117,
-    "blockchainwhispersbaby": 15523,
-    "ProfitCircle_Official": 6761
+    "shitcapcentral": 3120,
+    "blockchainwhispersbaby": 15524,
+    "ProfitCircle_Official": 6767
   },
   "channel_baselines": {
     "researchcitadel": {
@@ -32,6 +32,8 @@
   },
   "memory": {
     "macro_themes": [
+      "Fiat liquidity contraction",
+      "BTC remains in a deep downtrend with bottoming-watch sentiment",
       "Liquidity contraction and spot-led crypto selloff",
       "Extreme fear without confirmed bottom",
       "Liquidity drain and sharp BTC drawdown",
@@ -46,6 +48,7 @@
       "Derivatives remain clean: Hyperliquid BTC 8h funding (+0.010%) and perp basis (-7.5 bps below spot) show zero long froth at Extreme Fear (12)."
     ],
     "active_altcoin_narratives": [
+      "Speculative AI and quantum concerns framed as a possible BTC bottoming trigger",
       "ETH/BTC relative resilience amid broad altcoin declines",
       "Altcoin capitulation during BTC bottoming",
       "Selective altcoin outperformance versus BTC despite broad declines",
@@ -153,6 +156,13 @@
       "confidence": 98,
       "bull_ignition_score": 31,
       "direct_answer": "No — liquidity is contracting as BTC suffers a sharp spot-led selloff, with no confirmed bottom or bullish breadth."
+    },
+    {
+      "date": "2026-12-06",
+      "phase": "Markdown / Liquidity Drain",
+      "confidence": 95,
+      "bull_ignition_score": 39,
+      "direct_answer": "No — contracting stablecoin liquidity and BTC 35% below its 50D SMA with no higher-low structure block bull ignition."
     }
   ]
 }
