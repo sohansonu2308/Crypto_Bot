@@ -1,12 +1,12 @@
 {
   "version": 2,
   "initialized": true,
-  "last_updated_utc": "2026-12-09T15:21:40.178550+00:00",
+  "last_updated_utc": "2026-12-10T17:10:54.657508+00:00",
   "channel_checkpoints": {
-    "researchcitadel": 1256,
-    "shitcapcentral": 3128,
+    "researchcitadel": 1259,
+    "shitcapcentral": 3130,
     "blockchainwhispersbaby": 15525,
-    "ProfitCircle_Official": 6796
+    "ProfitCircle_Official": 6811
   },
   "channel_baselines": {
     "researchcitadel": {
@@ -32,6 +32,8 @@
   },
   "memory": {
     "macro_themes": [
+      "BTC markdown amid contracting Fed liquidity and weak spot structure",
+      "Extreme fear and subdued leverage without bullish confirmation",
       "Sharp countertrend BTC rebound amid weak structure and contracting liquidity",
       "Extreme fear and uncrowded derivatives positioning",
       "Extreme fear and low retail attention amid contracting fiat stablecoin supply.",
@@ -49,12 +51,11 @@
       "Fiat stablecoin contraction and USDT discount",
       "Fed liquidity expansion diverges from crypto outflows",
       "Extreme fear alongside broad major-cap gains",
-      "Nov 24–Dec 1 range chop ($58.4k–$61.6k): 10D higher-low formed and Coinbase premium ticked +1.9 bps, but BTC remains -2.9% below 20D SMA ($62.2k) and -16.5% below 50D SMA ($72.4k).",
-      "Primary bull-run blocker: pure fiat USDT+USDC shrank -$1.62B (-0.66% 7d) and Kraken USDT/USD sits at -10.3 bps ($0.99897), proving net fiat redemptions persist despite +1.47% 4w Fed liquidity.",
-      "Derivatives remain clean: Hyperliquid BTC 8h funding (+0.010%) and perp basis (-7.5 bps below spot) show zero long froth at Extreme Fear (12)."
+      "Nov 24–Dec 1 range chop ($58.4k–$61.6k): 10D higher-low formed and Coinbase premium ticked +1.9 bps, but BTC remains -2.9% below 20D SMA ($62.2k) and -16.5% below 50D SMA ($72.4k)."
     ],
     "active_altcoin_narratives": [
       "Airdrop-season speculation",
+      "Bot-generated trading setups",
       "Pre-launch founder and project access",
       "ETH/BTC relative strength despite negative 7d returns across all benchmark majors.",
       "Speculative AI and quantum concerns framed as a possible BTC bottoming trigger",
@@ -193,6 +194,13 @@
       "confidence": 86,
       "bull_ignition_score": 48,
       "direct_answer": "No — the sharp rebound lacks spot-volume confirmation, while BTC remains below major moving averages and liquidity is contracting."
+    },
+    {
+      "date": "2026-12-10",
+      "phase": "Markdown / Liquidity Drain",
+      "confidence": 91,
+      "bull_ignition_score": 46,
+      "direct_answer": "No — BTC is down 12.8% weekly, far below key moving averages, while liquidity and major-coin breadth remain weak."
     }
   ]
 }
