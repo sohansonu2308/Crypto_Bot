@@ -1,12 +1,12 @@
 {
   "version": 2,
   "initialized": true,
-  "last_updated_utc": "2026-12-10T17:10:54.657508+00:00",
+  "last_updated_utc": "2026-12-11T18:34:55.885010+00:00",
   "channel_checkpoints": {
     "researchcitadel": 1259,
-    "shitcapcentral": 3130,
+    "shitcapcentral": 3131,
     "blockchainwhispersbaby": 15525,
-    "ProfitCircle_Official": 6811
+    "ProfitCircle_Official": 6824
   },
   "channel_baselines": {
     "researchcitadel": {
@@ -32,6 +32,8 @@
   },
   "memory": {
     "macro_themes": [
+      "Liquidity mixed: weekly stablecoin supply and Fed net liquidity rose, while monthly fiat-stable supply and DeFi TVL fell.",
+      "BTC remains in a deep downtrend; extreme fear and restrained leverage are not accumulation confirmation.",
       "BTC markdown amid contracting Fed liquidity and weak spot structure",
       "Extreme fear and subdued leverage without bullish confirmation",
       "Sharp countertrend BTC rebound amid weak structure and contracting liquidity",
@@ -49,11 +51,10 @@
       "Crypto stablecoin outflows persist despite rising Fed net liquidity.",
       "Extreme fear and quiet derivatives support a bottoming watch, not trend confirmation.",
       "Fiat stablecoin contraction and USDT discount",
-      "Fed liquidity expansion diverges from crypto outflows",
-      "Extreme fear alongside broad major-cap gains",
-      "Nov 24–Dec 1 range chop ($58.4k–$61.6k): 10D higher-low formed and Coinbase premium ticked +1.9 bps, but BTC remains -2.9% below 20D SMA ($62.2k) and -16.5% below 50D SMA ($72.4k)."
+      "Fed liquidity expansion diverges from crypto outflows"
     ],
     "active_altcoin_narratives": [
+      "ETH/BTC relative strength amid weak liquid-major breadth.",
       "Airdrop-season speculation",
       "Bot-generated trading setups",
       "Pre-launch founder and project access",
@@ -201,6 +202,13 @@
       "confidence": 91,
       "bull_ignition_score": 46,
       "direct_answer": "No — BTC is down 12.8% weekly, far below key moving averages, while liquidity and major-coin breadth remain weak."
+    },
+    {
+      "date": "2026-12-11",
+      "phase": "Markdown / Liquidity Drain",
+      "confidence": 88,
+      "bull_ignition_score": 50,
+      "direct_answer": "No — BTC remains far below key moving averages with weak breadth, negative spot premium, and no higher-low structure."
     }
   ]
 }
