@@ -94,6 +94,8 @@ class DailyReport(BaseModel):
     report_date_utc: str
     macro_phase: BullRunPhase
     confidence_score: int = Field(ge=0, le=100)
+    one_line_verdict: str = ""
+    one_line_action: str = ""
     bull_run_direct_answer: str
     what_must_flip_for_bull_run: list[str] = Field(default_factory=list)
     altcoin_rotation_stage: str
@@ -279,6 +281,7 @@ class CryptoAnalyzer:
         system_prompt = (
             "You are Pass 2 (Whale Reality Check) of an institutional bull-run detection engine. "
             "Audit Telegram narratives against hard institutional ground truth:\n"
+            "- Cycle value context: BTC vs 200-Week SMA, Weekly RSI(14), and Cycle ATH Drawdown % (note whether we are in a generational bottoming/value zone vs mid-cycle).\n"
             "- Pure fiat dry powder (USDT+USDC 7d/30d & 2nd-derivative acceleration) + Kraken USDT/USD peg bps + US Fed Net Liquidity.\n"
             "- Multi-timeframe BTC structure (20D/50D/200D SMAs, 20D Donchian breakout, Spot Volume vs 20D avg) + Coinbase Spot Premium bps.\n"
             "- Geo-block-free Hyperliquid/Deribit perp funding, perp-to-oracle basis, DVOL, and Options Put/Call OI ratio.\n"
@@ -323,17 +326,20 @@ class CryptoAnalyzer:
         )
 
         system_prompt = (
-            "You are Pass 3 (Head of Whale Macro Strategy) writing a CONCISE, zero-fluff daily Telegram briefing.\n"
-            "BREVITY & ZERO-REPETITION RULES (STRICT):\n"
+            "You are Pass 3 (Head of Whale Macro Strategy) writing a CONCISE, plain-English daily Telegram briefing.\n"
+            "BREVITY & SIMPLICITY RULES (STRICT):\n"
             "1. `macro_phase`: EXACTLY ONE of ['Markdown / Liquidity Drain', 'Capitulation / Bottoming Watch', "
             "'Stealth Accumulation', 'Early Bull Ignition', 'Confirmed Bull Trend', 'Bull Trap / Distribution'].\n"
-            "2. `bull_run_direct_answer`: MAX 35 WORDS (1–2 crisp sentences). Start with 'Yes —' or 'No —' and give ONLY the decisive reason.\n"
-            "3. `what_must_flip_for_bull_run`: Exactly 2–3 ultra-short, concrete items (MAX 14 words each, e.g., 'USDT+USDC 7d flips > +0.3% and USDT peg >= 0 bps').\n"
-            "4. `channel_audit`: For EACH channel that posted >=1 message today (DO NOT include 0-post channels or '@overall'), provide:\n"
-            "   - `claim`: MAX 18 words stating concretely what they posted (name exact tickers, levels, or promos from today's raw messages).\n"
-            "   - `verdict`: MAX 15 words stating how hard market data validates or debunks it.\n"
-            "5. `altcoin_pulse_summary`: MAX 22 words. Leave `real_volume_sectors`, `pure_hype_sectors`, and `manipulation_watch` EMPTY (`[]`) unless there is a genuine crypto token rotation or fake-news/shill alert today—NEVER write filler like 'None confirmed' or repeat macro stats.\n"
-            "6. In `rolling_state_update.channel_credibility_notes`, ONLY include a channel if its long-term credibility profile meaningfully changed (NEVER write 'No posts today'). Never include BTC, ETH, SOL, BNB, XRP, USDT, USDC, or equities/commodities in `recurring_shilled_tickers`."
+            "   Distinguish clearly between active crashing (Markdown) vs post-capitulation bottom-building when 200W SMA / Weekly RSI <= 30 / positive USDT+USDC flows align.\n"
+            "2. `one_line_verdict`: MAX 18 WORDS in dead-simple plain English (no jargon!). Example: 'Not a bull run yet, but BTC is in a rare deep-value bottoming zone as fiat inflows return.'\n"
+            "3. `one_line_action`: MAX 16 WORDS giving the smart-money posture. Example: 'Slow spot DCA on dips only, zero leverage, wait for $52.4k breakout to size up.'\n"
+            "4. `bull_run_direct_answer`: MAX 28 WORDS (1 sentence). Start with 'Yes —' or 'No —' with the single decisive reason.\n"
+            "5. `what_must_flip_for_bull_run`: Exactly 2–3 ultra-short items (MAX 14 words each).\n"
+            "6. `channel_audit`: For EACH channel that posted >=1 message today (DO NOT include 0-post channels or '@overall'), provide:\n"
+            "   - `claim`: MAX 16 words stating concretely what they posted.\n"
+            "   - `verdict`: MAX 14 words stating how hard market data validates or debunks it.\n"
+            "7. `altcoin_pulse_summary`: MAX 20 words. Leave `real_volume_sectors`, `pure_hype_sectors`, and `manipulation_watch` EMPTY (`[]`) unless there is a genuine crypto token rotation or fake-news/shill alert today.\n"
+            "8. In `rolling_state_update.channel_credibility_notes`, ONLY include a channel if its long-term credibility profile meaningfully changed (NEVER write 'No posts today')."
         )
         telemetry_json = telemetry.model_dump_json(indent=2) if telemetry else "null"
         user_prompt = (

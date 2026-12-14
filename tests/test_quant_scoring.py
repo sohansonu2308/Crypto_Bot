@@ -125,3 +125,38 @@ def test_true_whale_disbelief_ignition_scores_high():
     assert card.bull_trap_risk_flag is False
     assert card.total_score >= 75
     assert card.quant_suggested_phase == "Early Bull Ignition"
+
+
+def test_generational_value_zone_flag_triggers_below_200w_sma():
+    snap = MarketSnapshot(
+        macro=MacroMetrics(
+            btc=AssetMetrics(symbol="BTC", price_usd=46800.0, change_24h_pct=-1.5, change_7d_pct=-1.6),
+            btc_dominance_pct=54.9,
+        ),
+        structure=PriceStructureMetrics(
+            btc_dist_sma20_pct=-10.7,
+            btc_dist_sma50_pct=-26.6,
+            btc_dist_sma200_pct=-32.8,
+            btc_sma200w=68968.0,
+            btc_dist_sma200w_pct=-32.2,
+            btc_weekly_rsi14=26.3,
+            btc_ath_drawdown_pct=-62.9,
+            eth_btc_14d_change_pct=10.9,
+        ),
+        spot_flows=SpotFlowMetrics(coinbase_premium_bps=0.5, usdt_peg_deviation_bps=-7.8),
+        leverage=LeverageMetrics(
+            btc=PerpAssetMetrics(symbol="BTC", funding_rate_8h_pct=0.01, perp_basis_bps=-4.5, source="hyperliquid")
+        ),
+        liquidity=LiquidityMetrics(
+            fiat_stablecoin_7d_change_pct=0.53,
+            fiat_stablecoin_7d_accel_pct=1.41,
+            fed_net_liquidity_4w_change_pct=0.53,
+        ),
+        breadth=BreadthMetrics(majors_positive_7d_pct=8.3),
+        sentiment=SentimentMetrics(fear_greed_value=6, fear_greed_label="Extreme Fear", fear_greed_7d_delta=0.0),
+    )
+
+    card = compute_bull_ignition_scorecard(snap)
+    assert card.generational_value_zone_flag is True
+    assert card.quant_suggested_phase == "Stealth Accumulation"
+    assert any("200W SMA" in c for c in card.bullish_confirmations)

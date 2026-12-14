@@ -242,10 +242,13 @@ def test_pipeline_dry_run_has_no_side_effects(tmp_path):
     )
 
     assert "Early Bull Ignition" in md
+    assert "**TL;DR:**" in md
+    assert "**Stance:**" in md
+    assert "**Cycle Value:**" in md
     assert "Bull-Ignition Score:" in md
     assert "https://t.me/alpha/502" in md
     assert "Silent (0 posts): @ProfitCircle_Official" in md or "**Silent (0 posts):** @ProfitCircle_Official" in md
-    assert len(md) < 2500  # Guaranteed concise single-screen output
+    assert len(md) < 2600  # Guaranteed concise single-screen output
     assert not state_file.exists()
     assert not reports_dir.exists()
     assert notifier.sent_messages == []

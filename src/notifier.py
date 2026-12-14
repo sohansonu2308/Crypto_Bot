@@ -86,6 +86,35 @@ def _resolve_channel_audit(
     return None
 
 
+def _default_one_line_action(phase: str, card: BullIgnitionScorecard, snapshot: MarketSnapshot) -> str:
+    sma20 = _fmt_usd(snapshot.structure.btc_sma20)
+    if phase == "Confirmed Bull Trend":
+        return "Trend confirmed — ride spot positions, avoid chasing vertical spikes, trail stops on pullbacks."
+    if phase == "Early Bull Ignition":
+        return "Bull ignition triggered — deploy spot tranches on pullbacks while keeping leverage low."
+    if phase == "Stealth Accumulation":
+        return f"Not a bull run yet — ladder unleveraged spot slowly on dips, wait for {sma20} breakout with volume."
+    if phase == "Capitulation / Bottoming Watch":
+        if card.generational_value_zone_flag:
+            return f"Deep value bottoming zone — small patient spot DCA only, zero leverage until {sma20} reclaims."
+        return "Wait for seller exhaustion to settle — preserve cash, zero leverage, watch for stablecoin inflows."
+    if phase == "Bull Trap / Distribution":
+        return "Trap / euphoria risk — do not chase green candles; tighten risk and protect cash."
+    return "Downtrend & liquidity drain active — stay mostly in cash/stables and avoid catching falling knives."
+
+
+def _format_cycle_value_str(snapshot: MarketSnapshot) -> str:
+    st = snapshot.structure
+    bits: list[str] = []
+    if st.btc_sma200w is not None:
+        bits.append(f"200W SMA {_fmt_usd(st.btc_sma200w)} ({_fmt_pct(st.btc_dist_sma200w_pct, 1)})")
+    if st.btc_weekly_rsi14 is not None:
+        bits.append(f"W-RSI {st.btc_weekly_rsi14:.1f}")
+    if st.btc_ath_drawdown_pct is not None:
+        bits.append(f"ATH DD {st.btc_ath_drawdown_pct:.1f}%")
+    return " · ".join(bits) if bits else "N/A"
+
+
 def format_daily_report_markdown(
     report: DailyReport,
     snapshot: MarketSnapshot,
@@ -94,7 +123,7 @@ def format_daily_report_markdown(
     messages_by_channel: dict[str, list[TelegramMessage]] | None = None,
     prev_score: int | None = None,
 ) -> str:
-    """Render a crisp, single-screen, zero-repetition Markdown briefing with post verification links."""
+    """Render a crisp, single-screen, zero-repetition Markdown briefing with one-liner TL;DR & post links."""
     card = scorecard or compute_bull_ignition_scorecard(snapshot, telemetry)
     m = snapshot.macro
     st = snapshot.structure
@@ -106,22 +135,29 @@ def format_daily_report_markdown(
 
     delta_str = f" (Δ `{card.total_score - prev_score:+d}` vs prev)" if prev_score is not None else ""
     flags: list[str] = []
+    if card.generational_value_zone_flag:
+        flags.append("DEEP VALUE ZONE")
     if card.disbelief_rally_flag:
         flags.append("DISBELIEF RALLY")
     if card.bull_trap_risk_flag:
         flags.append("BULL-TRAP RISK")
     flag_str = f" | `{' / '.join(flags)}`" if flags else ""
 
+    tldr = report.one_line_verdict.strip() or report.bull_run_direct_answer.strip()
+    action = report.one_line_action.strip() or _default_one_line_action(report.macro_phase, card, snapshot)
+
     lines: list[str] = [
         f"# Daily Bull-Run Check — {report.report_date_utc}",
         "",
-        "## Verdict & Deterministic Bull-Ignition Scorecard",
-        f"- **Phase:** `{report.macro_phase}` (Confidence: `{report.confidence_score}%`){flag_str}",
+        "## Quick Verdict (TL;DR)",
+        f"- **TL;DR:** {tldr}",
+        f"- **Stance:** {action}",
+        f"- **Phase:** `{report.macro_phase}` ({report.confidence_score}%){flag_str}",
         f"- **Bull-Ignition Score:** `{card.total_score} / 100`{delta_str} — Liq `{card.liquidity_pillar.score:.0f}/25` · Spot `{card.spot_structure_pillar.score:.0f}/25` · Perps `{card.derivatives_pillar.score:.0f}/20` · Breadth `{card.breadth_rotation_pillar.score:.0f}/15` · Sent `{card.contrarian_sentiment_pillar.score:.0f}/15`",
-        f"- **Start of a Bull Run?** {report.bull_run_direct_answer}",
         "",
         "## Market Plumbing (Ground Truth)",
         f"- **Price & Trend:** BTC {_fmt_usd(m.btc.price_usd)} ({_fmt_pct(m.btc.change_24h_pct, 1)} 24h, {_fmt_pct(m.btc.change_7d_pct, 1)} 7d | vs 20D {_fmt_pct(st.btc_dist_sma20_pct, 1)}, vs 50D {_fmt_pct(st.btc_dist_sma50_pct, 1)}) · ETH {_fmt_usd(m.eth.price_usd)} (`ETH/BTC` {st.eth_btc_ratio if st.eth_btc_ratio is not None else 'N/A'})",
+        f"- **Cycle Value:** {_format_cycle_value_str(snapshot)}",
         f"- **Spot vs Perps:** Vol `{f'{st.spot_volume_20d_ratio:.2f}x' if st.spot_volume_20d_ratio is not None else 'N/A'}` 20D · CB Prem `{_fmt_bps(fl.coinbase_premium_bps)}` · HL 8h Fund `{_fmt_pct(lev.btc.funding_rate_8h_pct, 4)}` · Basis `{_fmt_bps(lev.btc.perp_basis_bps)}` · DVOL `{lev.options.btc_dvol_index if lev.options.btc_dvol_index is not None else 'N/A'}`",
         f"- **Fiat Liquidity:** USDT+USDC {_fmt_usd(liq.fiat_stablecoin_mcap_usd)} (`{_fmt_pct(liq.fiat_stablecoin_7d_change_pct)}` 7d, Accel `{_fmt_pct(liq.fiat_stablecoin_7d_accel_pct)}`) · USDT Peg `{_fmt_bps(fl.usdt_peg_deviation_bps)}` · Fed Liq `{_fmt_pct(liq.fed_net_liquidity_4w_change_pct)}` 4w",
         f"- **Breadth & Sentiment:** Top-12 Majors Green 7d `{f'{br.majors_positive_7d_pct:.0f}%' if br.majors_positive_7d_pct is not None else 'N/A'}` ({', '.join(br.leaders_7d[:2]) if br.leaders_7d else 'N/A'}) · BTC.D `{_fmt_pct(m.btc_dominance_pct, 1)}` · F&G `{sent.fear_greed_value if sent.fear_greed_value is not None else 'N/A'}` ({sent.fear_greed_label or 'N/A'})",
@@ -203,21 +239,28 @@ def format_daily_report_telegram_html(
 
     delta_str = f" (Δ <code>{card.total_score - prev_score:+d}</code>)" if prev_score is not None else ""
     flags: list[str] = []
+    if card.generational_value_zone_flag:
+        flags.append("DEEP VALUE ZONE")
     if card.disbelief_rally_flag:
         flags.append("DISBELIEF RALLY")
     if card.bull_trap_risk_flag:
         flags.append("BULL-TRAP RISK")
     flag_str = f" · <code>{esc(' / '.join(flags))}</code>" if flags else ""
 
+    tldr = report.one_line_verdict.strip() or report.bull_run_direct_answer.strip()
+    action = report.one_line_action.strip() or _default_one_line_action(report.macro_phase, card, snapshot)
+
     lines: list[str] = [
         f"📊 <b>Daily Bull-Run Check — {esc(report.report_date_utc)}</b>",
         "",
-        f"🧭 <b>VERDICT:</b> <code>{esc(report.macro_phase)}</code> ({report.confidence_score}%){flag_str}",
+        f"⚡ <b>TL;DR:</b> {esc(tldr)}",
+        f"🎯 <b>Stance:</b> {esc(action)}",
+        f"🧭 <b>Phase:</b> <code>{esc(report.macro_phase)}</code> ({report.confidence_score}%){flag_str}",
         f"• <b>Score:</b> <code>{card.total_score}/100</code>{delta_str} (Liq <code>{card.liquidity_pillar.score:.0f}/25</code> · Spot <code>{card.spot_structure_pillar.score:.0f}/25</code> · Perps <code>{card.derivatives_pillar.score:.0f}/20</code> · Breadth <code>{card.breadth_rotation_pillar.score:.0f}/15</code> · Sent <code>{card.contrarian_sentiment_pillar.score:.0f}/15</code>)",
-        f"• <b>Bull Run Start?</b> {esc(report.bull_run_direct_answer)}",
         "",
         "📈 <b>MARKET PLUMBING</b>",
         f"• <b>BTC:</b> <code>{_fmt_usd(m.btc.price_usd)}</code> ({_fmt_pct(m.btc.change_24h_pct, 1)} 24h | vs 20D <code>{_fmt_pct(st.btc_dist_sma20_pct, 1)}</code>, 50D <code>{_fmt_pct(st.btc_dist_sma50_pct, 1)}</code>) · <b>ETH:</b> <code>{_fmt_usd(m.eth.price_usd)}</code>",
+        f"• <b>Cycle Value:</b> <code>{esc(_format_cycle_value_str(snapshot))}</code>",
         f"• <b>Spot/Perps:</b> Vol <code>{f'{st.spot_volume_20d_ratio:.2f}x' if st.spot_volume_20d_ratio is not None else 'N/A'}</code> · CB Prem <code>{_fmt_bps(fl.coinbase_premium_bps)}</code> · Fund <code>{_fmt_pct(lev.btc.funding_rate_8h_pct, 4)}</code> · Basis <code>{_fmt_bps(lev.btc.perp_basis_bps)}</code>",
         f"• <b>Liquidity:</b> USDT+USDC <code>{_fmt_usd(liq.fiat_stablecoin_mcap_usd)}</code> (7d <code>{_fmt_pct(liq.fiat_stablecoin_7d_change_pct)}</code>, Accel <code>{_fmt_pct(liq.fiat_stablecoin_7d_accel_pct)}</code>) · USDT Peg <code>{_fmt_bps(fl.usdt_peg_deviation_bps)}</code>",
         f"• <b>Breadth/Sent:</b> Top-12 Majors 7d <code>{f'{br.majors_positive_7d_pct:.0f}%' if br.majors_positive_7d_pct is not None else 'N/A'}</code> green · BTC.D <code>{_fmt_pct(m.btc_dominance_pct, 1)}</code> · F&amp;G <code>{sent.fear_greed_value if sent.fear_greed_value is not None else 'N/A'}</code>",

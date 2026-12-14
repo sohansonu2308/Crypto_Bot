@@ -95,6 +95,12 @@ class PriceStructureMetrics(BaseModel):
     btc_dist_sma50_pct: float | None = None
     btc_dist_sma200_pct: float | None = None
     btc_sma200_slope_14d_pct: float | None = None
+    btc_sma200w: float | None = None
+    btc_dist_sma200w_pct: float | None = None
+    btc_weekly_rsi14: float | None = None
+    btc_daily_rsi14: float | None = None
+    btc_cycle_ath_usd: float | None = None
+    btc_ath_drawdown_pct: float | None = None
     btc_donchian_20d_pct: float | None = None
     btc_higher_low_structure: bool | None = None
     spot_volume_24h_usd: float | None = None
@@ -404,6 +410,7 @@ class MarketDataFetcher:
             highs = [c["high"] for c in btc_candles]
             lows = [c["low"] for c in btc_candles]
             last_close = closes[-1]
+            struct.btc_daily_rsi14 = _compute_rsi(closes, 14)
 
             struct.btc_sma20 = round(statistics.mean(closes[-20:]), 2)
             struct.btc_dist_sma20_pct = round(((last_close / struct.btc_sma20) - 1.0) * 100.0, 2)
@@ -451,6 +458,26 @@ class MarketDataFetcher:
         else:
             parts.append("btc_ohlcv:failed")
 
+        # Weekly Cycle Structure: 200-Week SMA, Weekly RSI(14), and Cycle ATH Drawdown %
+        btc_weekly = self._fetch_kraken_ohlcv("XBTUSD", interval=10080)
+        if len(btc_weekly) >= 20:
+            w_closes = [c["close"] for c in btc_weekly]
+            w_highs = [c["high"] for c in btc_weekly]
+            last_w = w_closes[-1]
+            struct.btc_weekly_rsi14 = _compute_rsi(w_closes, 14)
+            ath = max(w_highs)
+            if ath > 0:
+                struct.btc_cycle_ath_usd = round(ath, 2)
+                struct.btc_ath_drawdown_pct = round(((last_w / ath) - 1.0) * 100.0, 1)
+            if len(w_closes) >= 200:
+                sma200w = round(statistics.mean(w_closes[-200:]), 2)
+                struct.btc_sma200w = sma200w
+                if sma200w > 0:
+                    struct.btc_dist_sma200w_pct = round(((last_w / sma200w) - 1.0) * 100.0, 1)
+            parts.append("btc_weekly:ok")
+        else:
+            parts.append("btc_weekly:failed")
+
         # ETH/BTC 14d & 30d relative strength
         eth_candles = self._fetch_kraken_daily_ohlcv("ETHUSD")
         if len(eth_candles) < 35:
@@ -475,9 +502,12 @@ class MarketDataFetcher:
         return struct, ", ".join(parts)
 
     def _fetch_kraken_daily_ohlcv(self, pair: str) -> list[dict[str, float]]:
+        return self._fetch_kraken_ohlcv(pair, interval=1440)
+
+    def _fetch_kraken_ohlcv(self, pair: str, interval: int = 1440) -> list[dict[str, float]]:
         data = self._get_json(
             f"{self.config.endpoints.kraken_base}/OHLC",
-            params={"pair": pair, "interval": 1440},
+            params={"pair": pair, "interval": interval},
         )
         if not isinstance(data, dict) or not isinstance(data.get("result"), dict):
             return []
@@ -1024,6 +1054,24 @@ class MarketDataFetcher:
                     results_by_sym[sym] = self._fetch_binance_spot_asset(sym)
 
         return [results_by_sym[sym] for sym in cleaned_tickers]
+
+
+def _compute_rsi(closes: list[float], period: int = 14) -> float | None:
+    """Wilder's RSI(14) over a chronological close series."""
+    if len(closes) < period + 1:
+        return None
+    deltas = [closes[i] - closes[i - 1] for i in range(1, len(closes))]
+    gains = [max(0.0, d) for d in deltas]
+    losses = [max(0.0, -d) for d in deltas]
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+    for i in range(period, len(deltas)):
+        avg_gain = (avg_gain * (period - 1) + gains[i]) / period
+        avg_loss = (avg_loss * (period - 1) + losses[i]) / period
+    if avg_loss == 0:
+        return 100.0
+    rs = avg_gain / avg_loss
+    return round(100.0 - (100.0 / (1.0 + rs)), 1)
 
 
 def _kraken_mid_or_last(pair_obj: Any) -> float | None:

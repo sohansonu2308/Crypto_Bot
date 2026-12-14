@@ -31,6 +31,7 @@ class BullIgnitionScorecard(BaseModel):
     quant_suggested_phase: CycleRegime
     bull_trap_risk_flag: bool = False
     disbelief_rally_flag: bool = False
+    generational_value_zone_flag: bool = False
     liquidity_pillar: PillarScore
     spot_structure_pillar: PillarScore
     derivatives_pillar: PillarScore
@@ -351,6 +352,25 @@ def compute_bull_ignition_scorecard(
     else:
         p5 += 3.0
 
+    # Generational Cycle Value Exhaustion check (200W SMA + Weekly RSI + ATH Drawdown)
+    gen_value_flag = False
+    w_rsi = st.btc_weekly_rsi14
+    dist_200w = st.btc_dist_sma200w_pct
+    ath_dd = st.btc_ath_drawdown_pct
+    if (w_rsi is not None and w_rsi <= 30.0) or (dist_200w is not None and dist_200w <= -15.0):
+        gen_value_flag = True
+        p5 += 2.0
+        parts_v: list[str] = []
+        if w_rsi is not None:
+            parts_v.append(f"W-RSI {w_rsi:.1f}")
+        if dist_200w is not None:
+            parts_v.append(f"{dist_200w:+.1f}% vs 200W SMA")
+        if ath_dd is not None:
+            parts_v.append(f"{ath_dd:.1f}% off ATH")
+        msg = f"Generational cycle value zone ({', '.join(parts_v)})"
+        p5_notes.append(msg)
+        confirmations.append(msg)
+
     p5 = min(15.0, round(p5, 1))
 
     total_score = int(round(min(100.0, max(0.0, p1 + p2 + p3 + p4 + p5))))
@@ -369,6 +389,7 @@ def compute_bull_ignition_scorecard(
         quant_suggested_phase=phase,
         bull_trap_risk_flag=bull_trap_flag,
         disbelief_rally_flag=disbelief_flag,
+        generational_value_zone_flag=gen_value_flag,
         liquidity_pillar=PillarScore(name="Fiat Liquidity & Macro", score=p1, max_score=25.0, notes=p1_notes),
         spot_structure_pillar=PillarScore(name="BTC Spot Structure & Demand", score=p2, max_score=25.0, notes=p2_notes),
         derivatives_pillar=PillarScore(name="Derivatives Disbelief & Skew", score=p3, max_score=20.0, notes=p3_notes),

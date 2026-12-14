@@ -208,6 +208,9 @@ def test_v2_institutional_market_data_fetcher():
     assert snap.macro.btc.source == "hyperliquid"
     assert snap.macro.btc.price_usd == 98475.0
     assert snap.structure.btc_sma200 is not None
+    assert snap.structure.btc_sma200w is not None
+    assert snap.structure.btc_weekly_rsi14 is not None
+    assert snap.structure.btc_ath_drawdown_pct is not None
     assert snap.structure.btc_dist_sma50_pct is not None and snap.structure.btc_dist_sma50_pct > 0
     assert snap.spot_flows.coinbase_premium_bps == pytest.approx(8.18, abs=0.1)
     assert snap.spot_flows.usdt_peg_deviation_bps == pytest.approx(4.0, abs=0.1)
