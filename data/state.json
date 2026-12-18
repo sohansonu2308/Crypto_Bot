@@ -1,12 +1,12 @@
 {
   "version": 2,
   "initialized": true,
-  "last_updated_utc": "2026-12-17T08:46:09.186223+00:00",
+  "last_updated_utc": "2026-12-18T08:40:30.314379+00:00",
   "channel_checkpoints": {
-    "researchcitadel": 1266,
-    "shitcapcentral": 3141,
+    "researchcitadel": 1268,
+    "shitcapcentral": 3144,
     "blockchainwhispersbaby": 15525,
-    "ProfitCircle_Official": 6863
+    "ProfitCircle_Official": 6875
   },
   "channel_baselines": {
     "researchcitadel": {
@@ -32,6 +32,9 @@
   },
   "memory": {
     "macro_themes": [
+      "Deep BTC cycle-value readings and extreme fear, but no confirmed bottom.",
+      "Stablecoin outflows and weak spot volume remain key demand blockers.",
+      "Fed liquidity is rising while crypto-specific liquidity remains weak.",
       "Deeply oversold BTC with a higher-low structure, but no confirmed bottom.",
       "Stablecoin outflows and weak spot demand block bull confirmation.",
       "Deep-cycle-value readings coexist with active BTC weakness and contracting fiat stablecoin supply.",
@@ -48,12 +51,10 @@
       "BTC remains in a deep downtrend; extreme fear and restrained leverage are not accumulation confirmation.",
       "BTC markdown amid contracting Fed liquidity and weak spot structure",
       "Extreme fear and subdued leverage without bullish confirmation",
-      "Sharp countertrend BTC rebound amid weak structure and contracting liquidity",
-      "Extreme fear and uncrowded derivatives positioning",
-      "Extreme fear and low retail attention amid contracting fiat stablecoin supply.",
-      "BTC remains structurally weak despite restrained derivatives positioning."
+      "Sharp countertrend BTC rebound amid weak structure and contracting liquidity"
     ],
     "active_altcoin_narratives": [
+      "Selective major-coin strength versus BTC; no confirmed broad altseason.",
       "Promotional HYPE cycle-leader claim; sustained strength is unverified.",
       "ETH/BTC strength despite weak overall altcoin breadth.",
       "Promotional HYPE all-time-high forecast",
@@ -254,6 +255,13 @@
       "confidence": 88,
       "bull_ignition_score": 40,
       "direct_answer": "No — stablecoin outflows, weak spot demand, and a falling long-term trend outweigh oversold readings."
+    },
+    {
+      "date": "2026-12-18",
+      "phase": "Capitulation / Bottoming Watch",
+      "confidence": 84,
+      "bull_ignition_score": 44,
+      "direct_answer": "No — BTC is deeply oversold, but stablecoin outflows and weak spot demand block a confirmed bull run."
     }
   ]
 }
