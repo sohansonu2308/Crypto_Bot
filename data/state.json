@@ -1,12 +1,12 @@
 {
   "version": 2,
   "initialized": true,
-  "last_updated_utc": "2026-12-24T09:12:31.462688+00:00",
+  "last_updated_utc": "2026-12-25T09:24:28.381548+00:00",
   "channel_checkpoints": {
     "researchcitadel": 1273,
-    "shitcapcentral": 3159,
+    "shitcapcentral": 3160,
     "blockchainwhispersbaby": 15525,
-    "ProfitCircle_Official": 6918
+    "ProfitCircle_Official": 6927
   },
   "channel_baselines": {
     "researchcitadel": {
@@ -32,6 +32,8 @@
   },
   "memory": {
     "macro_themes": [
+      "BTC rebound within weak longer-term structure",
+      "Crypto stablecoin supply contracting despite rising Fed net liquidity",
       "Deep BTC cycle-value readings with early bottoming signs, but crypto liquidity remains weak.",
       "Deep-value and extreme-fear readings support bottoming watch.",
       "Stablecoin outflows and weak spot demand block bull confirmation.",
@@ -49,11 +51,10 @@
       "Stablecoin outflows and weak spot volume remain key demand blockers.",
       "Fed liquidity is rising while crypto-specific liquidity remains weak.",
       "Deeply oversold BTC with a higher-low structure, but no confirmed bottom.",
-      "Deep-cycle-value readings coexist with active BTC weakness and contracting fiat stablecoin supply.",
-      "Fed net liquidity growth is a partial offset, not yet a spot-demand confirmation.",
-      "Deep-value BTC conditions alongside a weak falling trend."
+      "Deep-cycle-value readings coexist with active BTC weakness and contracting fiat stablecoin supply."
     ],
     "active_altcoin_narratives": [
+      "Promotional short-term altcoin pump forecasts",
       "ProfitCircle promoted a HYPE long; its claimed performance is unverified.",
       "ETH/BTC strengthening amid a broad majors rebound; sustained rotation unconfirmed.",
       "Selective major-coin outperformance; broad altseason remains unconfirmed.",
@@ -72,8 +73,7 @@
       "ETH/BTC relative strength despite negative 7d returns across all benchmark majors.",
       "Speculative AI and quantum concerns framed as a possible BTC bottoming trigger",
       "ETH/BTC relative resilience amid broad altcoin declines",
-      "Altcoin capitulation during BTC bottoming",
-      "Selective altcoin outperformance versus BTC despite broad declines"
+      "Altcoin capitulation during BTC bottoming"
     ],
     "recurring_shilled_tickers": [
       "HYPE",
@@ -308,6 +308,13 @@
       "confidence": 83,
       "bull_ignition_score": 56,
       "direct_answer": "No — crypto cash is still leaving, so this bounce lacks the liquidity needed to confirm a bull run."
+    },
+    {
+      "date": "2026-12-25",
+      "phase": "Markdown / Liquidity Drain",
+      "confidence": 79,
+      "bull_ignition_score": 57,
+      "direct_answer": "No — shrinking stablecoin supply means the rebound lacks the fresh crypto liquidity needed for a bull run."
     }
   ]
 }
